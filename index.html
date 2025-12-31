@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lì Xì Năm Mới 2026</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- 1. CẤU TRÚC CƠ BẢN --- */
+        body {
+            background-color: #8B0000;
+            /* Đỏ đậm 90s */
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #welcome-screen {
+            z-index: 100;
+            text-align: center;
+            background: #fff8dc;
+            padding: 30px;
+            border: 3px solid #000;
+            box-shadow: 10px 10px 0px #000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        #main-content {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- 2. TEXT HAPPY NEW YEAR (Giữ nguyên vị trí trên cao) --- */
+        .retro-text {
+            position: absolute;
+            top: 20px;
+            /* Cách mép trên 20px */
+            z-index: 50;
+            color: #ffcc00;
+            text-shadow: 2px 2px #000;
+            font-size: 1.5rem;
+            display: none;
+            animation: popIn 0.5s forwards;
+            text-align: center;
+        }
+
+        /* --- 3. BAO THƯ (Logic Vỏ & Ruột) --- */
+        .envelope-wrapper {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            cursor: pointer;
+            margin-top: 20px;
+            animation: shake 2s infinite;
+            transition: opacity 1s;
+            /* Để biến mất sau 10s */
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            25% {
+                transform: rotate(1deg);
+            }
+
+            75% {
+                transform: rotate(-1deg);
+            }
+        }
+
+        /* Vỏ đỏ (Shell) - GIỮ NGUYÊN để che thư */
+        .envelope-shell {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #c0392b;
+            z-index: 11;
+        }
+
+        .flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 110px solid #e74c3c;
+            transform-origin: top;
+            transition: transform 0.6s ease-in-out;
+            z-index: 12;
+        }
+
+        /* Khung chứa lá thư (Trong suốt) */
+        .card {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            right: 15px;
+            bottom: 10px;
+            background: transparent;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+            transition: transform 0.8s ease-in-out 0.4s;
+        }
+
+        /* Tờ giấy màu be (Paper) - GIỮ NGUYÊN STYLE */
+        .paper {
+            background: #fff8dc;
+            /* Màu giấy cũ */
+            padding: 15px;
+            text-align: center;
+            border: 1px dashed #333;
+            /* Viền nét đứt */
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- 4. HIỆU ỨNG MỞ & BIẾN MẤT --- */
+        .envelope-wrapper.open {
+            animation: none;
+        }
+
+        .envelope-wrapper.open .flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .envelope-wrapper.open .card {
+            transform: translateY(-100px) scale(1.1);
+            z-index: 20;
+        }
+
+        /* Class ẩn toàn bộ bao thư sau 10s */
+        .envelope-wrapper.vanish {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* --- 5. FORM VIẾT THƯ --- */
+        .reply-box {
+            width: 300px;
+            background: #fff;
+            padding: 20px;
+            border: 3px solid #000;
+            display: none;
+            /* Ẩn lúc đầu */
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.5);
+            /* Để hiệu ứng biến hình mượt mà */
+            transition: all 1.5s ease-in-out;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 2px solid #000;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            background: #ffcc00;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #000;
+        }
+
+        button:hover {
+            background: #ffd700;
+        }
+
+        /* --- 6. HIỆU ỨNG CHIM BAY --- */
+        .fly-away {
+            /* Xóa nền, xóa viền để chỉ còn con chim */
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            /* Bay lên trời */
+            transform: translate(100vw, -100vh) rotate(20deg) scale(0.5) !important;
+            opacity: 0;
+        }
+
+        .bird-icon {
+            font-size: 100px;
+            display: block;
+            text-align: center;
+            animation: flap 0.3s infinite alternate;
+        }
+
+        @keyframes flap {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0);
+            }
+
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .wait-note {
+            position: absolute;
+            bottom: -80px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-size: 0.9rem;
+            font-style: italic;
+
+            /* --- CÁC DÒNG MỚI ĐỂ ẨN --- */
+            opacity: 0;
+            /* Tàng hình ngay từ đầu */
+            visibility: hidden;
+            /* Không cho chuột chạm vào */
+            transition: opacity 0.5s ease-in;
+            /* Hiệu ứng hiện dần */
+        }
+
+        /* --- 2. THÊM ĐOẠN MỚI NÀY (Để hiện sau khi mở) --- */
+        .envelope-wrapper.open .wait-note {
+            opacity: 1;
+            /* Hiện lên */
+            visibility: visible;
+            animation: blink 1.5s infinite;
+            /* Vẫn giữ hiệu ứng nhấp nháy */
+
+            /* QUAN TRỌNG: Đợi 0.8 giây (cho thư trồi lên xong) mới hiện chữ */
+            transition-delay: 0.8s;
+        }
+
+        /* (Giữ nguyên keyframes blink cũ bên dưới nếu có) */
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* --- HIỆU ỨNG CHỮ KẾT THÚC (Thêm vào cuối file CSS) --- */
+        .headline-finale {
+            /* 1. Căn giữa màn hình (Dùng !important để đè lên vị trí cũ) */
+            top: 50% !important;
+            left: 50%;
+            /* 2. Phóng to 2.5 lần và dịch chuyển về đúng tâm */
+            transform: translate(-50%, -50%) scale(2.5);
+            /* Đảm bảo nó nổi lên trên tất cả mọi thứ */
+            z-index: 200;
+            /* Hiệu ứng di chuyển vào giữa mượt mà trong 1.5 giây */
+            transition: all 1.5s ease-in-out;
+
+            /* 3. Kích hoạt hiệu ứng lượn sóng (tạo bên dưới) */
+            animation: retroWave 2s ease-in-out infinite alternate;
+        }
+
+        /* Tạo chuyển động lượn sóng retro (Lên xuống + Đổi màu bóng) */
+        @keyframes retroWave {
+            from {
+                /* Trạng thái bình thường */
+                text-shadow: 2px 2px #000;
+                /* Giữ nguyên tỉ lệ và vị trí */
+                transform: translate(-50%, -50%) scale(2.5) translateY(0px);
+            }
+
+            to {
+                /* Trạng thái "lượn" */
+                color: #fff;
+                /* Chữ chuyển sang trắng */
+                text-shadow: 4px 4px #ff0000;
+                /* Bóng chuyển sang đỏ và to hơn */
+                /* Lượn lên trên 20px */
+                transform: translate(-50%, -50%) scale(2.5) translateY(-20px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <audio id="bg-music" loop>
+        <source src="nhac-tet.mp3" type="audio/mpeg">
+    </audio>
+    <div id="welcome-screen">
+        <h2 class="retro-font">WELCOME MY LOVE </h2>
+        <input type="text" id="username" placeholder="Nhập tên của bạn...">
+        <button onclick="startApp()">Khám phá tiếp!</button>
+    </div>
+
+    <div id="main-content">
+        <h2 id="headline" class="retro-text">HAPPY NEW YEAR 2026 yee-haw! 🎠</h2>
+
+        <div id="envelope-wrapper" class="envelope-wrapper" onclick="openEnvelope()">
+            <div class="envelope-shell">
+                <div class="flap"></div>
+                <div class="body"></div>
+            </div>
+            <div class="card">
+                <div class="paper">
+                    <div class="text-content">
+                        <p id="greeting"
+                            style="font-weight: bold; font-size: 1.1rem; color: #d63031; margin-bottom: 5px;"></p>
+                        <p>Chúc bạn có một năm 2026 thật mạnh mẽ, khỏe khoắn và rạng ngời! Mong mọi điều tốt lành nhất
+                            sẽ đến với chúng taarr</p>
+                        <p style="font-size: 2rem; margin: 10px 0 0 0;">🌸</p>
+                    </div>
+                </div>
+                <p class="wait-note">⏳ Đợi 10 giây để gửi lời chúc tới Ánh aka Jessica Ng nhé...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="reply-area" class="reply-box">
+        <h3 style="margin-top:0; text-align:center;">Thư gửi Ánh</h3>
+        <textarea id="user-message" rows="4" placeholder="Viết lời chúc vào đây..."></textarea>
+        <button onclick="sendMail()">Gửi Mr.Bồ Câu 🕊️</button>
+    </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // THAY KEY CỦA EM VÀO ĐÂY LẦN CUỐI NHÉ!
+        const SERVICE_ID = "service_j2n0mh6";
+        const TEMPLATE_ID = "template_hcc446q";
+        const PUBLIC_KEY = "WwBg_6_W_017xGvol";
+        emailjs.init(PUBLIC_KEY);
+        // ==========================================
+
+        function startApp() {
+            const name = document.getElementById('username').value;
+            if (!name) { alert("Nhập tên đi mà!"); return; }
+            document.getElementById('bg-music').play();
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'flex';
+            document.getElementById('greeting').innerText = "Thân gửi " + name + ",";
+        }
+
+        function openEnvelope() {
+            const wrapper = document.getElementById('envelope-wrapper');
+
+            if (wrapper.classList.contains('open')) return;
+
+            // 1. Mở thư & Bắn pháo hoa
+            wrapper.classList.add('open');
+            document.getElementById('headline').style.display = 'block';
+
+            if (typeof confetti === 'function') { fireworkEffect(); }
+
+            // 2. LOGIC MỚI: Đợi 10 giây rồi biến mất
+            setTimeout(() => {
+                // Ẩn bao thư
+                wrapper.classList.add('vanish');
+
+                // Hiện form viết thư
+                const replyArea = document.getElementById('reply-area');
+                replyArea.style.display = 'block';
+
+                // Hiệu ứng Fade in
+                replyArea.style.opacity = 0;
+                setTimeout(() => replyArea.style.opacity = 1, 100);
+
+            }, 10000); // 10s
+        }
+
+        function fireworkEffect() {
+            var duration = 2 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0 }, colors: ['#ff99cc', '#ffff66'] });
+                    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1 }, colors: ['#ff99cc', '#ffff66'] });
+                }
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        function sendMail() {
+            const senderName = document.getElementById('username').value;
+            const message = document.getElementById('user-message').value;
+            const btn = document.querySelector('#reply-area button');
+            const replyBox = document.getElementById('reply-area'); // Lấy cả cái hộp để biến hình
+
+            btn.innerText = "Đang gấp chim...";
+
+            const params = { from_name: senderName, message: message };
+
+            emailjs.send(SERVICE_ID, TEMPLATE_ID, params)
+                .then(() => {
+                    // LOGIC MỚI: Biến cả hộp thành chim
+                    replyBox.innerHTML = "<div class='bird-icon'>🕊️</div><p style='text-align:center; font-weight:bold;'>Đã bay đi!</p>";
+
+                    // Bay đi sau 0.5s
+                    setTimeout(() => {
+                        replyBox.classList.add('fly-away');
+                        setTimeout(() => {
+                            const headline = document.getElementById('headline');
+                            // Thêm class hiệu ứng đặc biệt vào cho nó
+                            headline.classList.add('headline-finale');
+
+                            // (Tùy chọn) Bắn thêm pháo hoa lần cuối cho tưng bừng
+                            if (typeof confetti === 'function') { fireworkEffect(); }
+                        }, 1500);
+                    }, 500);
+
+                }, (err) => {
+                    alert("Lỗi Key: " + JSON.stringify(err));
+                    btn.innerText = "Gửi lại";
+                });
+        }
+    </script>
+</body>
+
+</html>
